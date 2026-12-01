@@ -133,7 +133,7 @@ export default function RoomDetailClient({ room }) {
                 </li>
                 <li>
                   <i className="fas fa-clock"></i>
-                  <span>Check-in: 11:00 AM | Check-out: 09:00 AM</span>
+                  <span>Check-in: 12:30 PM | Check-out: 10:00 AM</span>
                 </li>
                 <li>
                   <i className="fas fa-user-friends"></i>
@@ -215,7 +215,7 @@ export default function RoomDetailClient({ room }) {
               <strong>Extra Mattress:</strong> Double bed is standard. If booking for 3 guests, we provide an extra mattress on the floor for <strong>₹300 per night</strong>.
             </p>
             <p>
-              <strong>Check-in/out:</strong> Standard Check-in is at 11:00 AM. Check-out is at 09:00 AM to allow proper cleaning of rooms for upcoming pilgrims.
+              <strong>Check-in/out:</strong> Standard Check-in is at 12:30 PM. Check-out is at 10:00 AM to allow proper cleaning of rooms for upcoming pilgrims.
             </p>
             <p>
               <strong>Hot Water:</strong> Available in all rooms via geysers. Please wait 5 minutes after turning on the switch for optimum heating.
