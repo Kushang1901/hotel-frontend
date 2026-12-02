@@ -1037,20 +1037,8 @@ export default function Booking() {
     const element = document.getElementById(elementId);
     if (!element) return;
 
-    const loadHtml2pdf = () => {
-      return new Promise((resolve) => {
-        if (window.html2pdf) {
-          resolve();
-          return;
-        }
-        const script = document.createElement("script");
-        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-        script.onload = resolve;
-        document.head.appendChild(script);
-      });
-    };
-
-    await loadHtml2pdf();
+    const html2pdfModule = await import("html2pdf.js");
+    const html2pdf = html2pdfModule.default || html2pdfModule;
 
     // Clone into a clean off-screen container at fixed desktop invoice width
     // so modal scroll/overflow never clips or alters the downloaded PDF design.
@@ -1079,7 +1067,7 @@ export default function Booking() {
         html2canvas: { scale: 2.5, useCORS: true, scrollY: 0, scrollX: 0, backgroundColor: "#ffffff" },
         jsPDF: { unit: "in", format: "a4", orientation: "portrait" }
       };
-      await window.html2pdf().from(clone).set(opt).save();
+      await html2pdf().from(clone).set(opt).save();
     } finally {
       document.body.removeChild(wrapper);
     }
