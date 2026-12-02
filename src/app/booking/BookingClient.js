@@ -67,7 +67,6 @@ export default function Booking() {
 
   // Existing Booking Receipt Lookup
   const [lookupPhone, setLookupPhone] = useState("");
-  const [lookupDob, setLookupDob] = useState("");
   const [isLookingUpReceipt, setIsLookingUpReceipt] = useState(false);
   const [lookupError, setLookupError] = useState("");
   const [lookupResults, setLookupResults] = useState([]);
@@ -1071,20 +1070,9 @@ export default function Booking() {
     setLookupError("");
 
     const trimmedPhone = lookupPhone.trim();
-    const trimmedDob = lookupDob.trim();
 
-    if (!trimmedPhone && !trimmedDob) {
-      setLookupError("Please enter your mobile number or date of birth (DD-M-YYYY).");
-      return;
-    }
-
-    if (trimmedPhone && trimmedPhone.replace(/\D/g, "").length < 10) {
+    if (!trimmedPhone || trimmedPhone.replace(/\D/g, "").length < 10) {
       setLookupError("Please enter a valid 10-digit mobile number.");
-      return;
-    }
-
-    if (trimmedDob && !/^\d{1,2}[-/]\d{1,2}[-/]\d{4}$/.test(trimmedDob)) {
-      setLookupError("Please enter Date of Birth in DD-M-YYYY format (e.g. 15-8-1995).");
       return;
     }
 
@@ -1095,8 +1083,7 @@ export default function Booking() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phone: trimmedPhone,
-          dob: trimmedDob
+          phone: trimmedPhone
         })
       });
 
@@ -1187,65 +1174,6 @@ We look forward to welcoming you to Dwarka!`;
 
       {/* MAIN WIZARD AREA */}
       <main>
-        {/* ALREADY BOOKED? RECEIPT LOOKUP BAR */}
-        <section className="receipt-lookup-bar no-print" aria-label="Retrieve Existing Booking Receipt">
-          <div className="receipt-lookup-inner">
-            <div className="receipt-lookup-info">
-              <div className="receipt-lookup-icon">
-                <i className="fa-solid fa-receipt"></i>
-              </div>
-              <div>
-                <div className="receipt-lookup-title">Already Booked? Get Your Receipt</div>
-                <div className="receipt-lookup-sub">Enter mobile number or DOB (dd-m-yyyy) to preview &amp; download</div>
-              </div>
-            </div>
-
-            <form className="receipt-lookup-form" onSubmit={handleLookupReceipt}>
-              <input
-                type="tel"
-                className="receipt-lookup-input"
-                placeholder="Mobile Number"
-                value={lookupPhone}
-                onChange={(e) => {
-                  setLookupPhone(e.target.value);
-                  if (lookupError) setLookupError("");
-                }}
-                aria-label="Mobile Number"
-              />
-              <span className="receipt-lookup-or">OR</span>
-              <input
-                type="text"
-                className="receipt-lookup-input"
-                placeholder="DOB (dd-m-yyyy)"
-                value={lookupDob}
-                onChange={(e) => {
-                  setLookupDob(e.target.value);
-                  if (lookupError) setLookupError("");
-                }}
-                aria-label="Date of Birth in dd-m-yyyy format"
-              />
-              <button type="submit" className="receipt-lookup-btn" disabled={isLookingUpReceipt}>
-                {isLookingUpReceipt ? (
-                  <>
-                    <i className="fa-solid fa-spinner fa-spin"></i> Searching...
-                  </>
-                ) : (
-                  <>
-                    <i className="fa-solid fa-file-invoice"></i> View Receipt
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-
-          {lookupError && (
-            <div className="receipt-lookup-error" role="alert">
-              <i className="fa-solid fa-circle-exclamation"></i>
-              <span>{lookupError}</span>
-            </div>
-          )}
-        </section>
-
         <div className="maint-card" id="bookingCard" style={{ maxWidth: "860px", transform: "translateY(-40px)", margin: "0 auto" }}>
           <div id="bookingWizard" className="wizard-panel">
             {/* Steps Progress Indicator */}
@@ -1815,6 +1743,53 @@ We look forward to welcoming you to Dwarka!`;
             )}
           </div>
         </div>
+
+        {/* ALREADY BOOKED? RECEIPT LOOKUP BAR */}
+        <section className="receipt-lookup-bar no-print" aria-label="Retrieve Existing Booking Receipt">
+          <div className="receipt-lookup-inner">
+            <div className="receipt-lookup-info">
+              <div className="receipt-lookup-icon">
+                <i className="fa-solid fa-receipt"></i>
+              </div>
+              <div>
+                <div className="receipt-lookup-title">Already Booked? Get Your Receipt</div>
+                <div className="receipt-lookup-sub">Enter your mobile number to preview &amp; download</div>
+              </div>
+            </div>
+
+            <form className="receipt-lookup-form" onSubmit={handleLookupReceipt}>
+              <input
+                type="tel"
+                className="receipt-lookup-input"
+                placeholder="Enter Mobile Number"
+                value={lookupPhone}
+                onChange={(e) => {
+                  setLookupPhone(e.target.value);
+                  if (lookupError) setLookupError("");
+                }}
+                aria-label="Mobile Number"
+              />
+              <button type="submit" className="receipt-lookup-btn" disabled={isLookingUpReceipt}>
+                {isLookingUpReceipt ? (
+                  <>
+                    <i className="fa-solid fa-spinner fa-spin"></i> Searching...
+                  </>
+                ) : (
+                  <>
+                    <i className="fa-solid fa-file-invoice"></i> View Receipt
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+
+          {lookupError && (
+            <div className="receipt-lookup-error" role="alert">
+              <i className="fa-solid fa-circle-exclamation"></i>
+              <span>{lookupError}</span>
+            </div>
+          )}
+        </section>
       </main>
 
       {/* CONFIRMATION MODAL */}

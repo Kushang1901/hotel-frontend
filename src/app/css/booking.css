@@ -2302,8 +2302,7 @@ span.flatpickr-weekday {
 /* ── EXISTING BOOKING RECEIPT LOOKUP BAR ── */
 .receipt-lookup-bar {
     max-width: 860px;
-    margin: 0 auto 1.1rem auto;
-    transform: translateY(-40px);
+    margin: -1.25rem auto 2rem auto;
     background: linear-gradient(135deg, rgba(24, 5, 5, 0.94) 0%, rgba(45, 8, 8, 0.92) 100%);
     border: 1px solid rgba(202, 160, 53, 0.4);
     border-radius: 14px;
