@@ -65,6 +65,16 @@ export default function Booking() {
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
   const [isProcessingOrder, setIsProcessingOrder] = useState(false);
 
+  // Existing Booking Receipt Lookup
+  const [lookupPhone, setLookupPhone] = useState("");
+  const [lookupDob, setLookupDob] = useState("");
+  const [isLookingUpReceipt, setIsLookingUpReceipt] = useState(false);
+  const [lookupError, setLookupError] = useState("");
+  const [lookupResults, setLookupResults] = useState([]);
+  const [selectedLookupIndex, setSelectedLookupIndex] = useState(0);
+  const [showReceiptLookupModal, setShowReceiptLookupModal] = useState(false);
+  const [isDownloadingLookupPdf, setIsDownloadingLookupPdf] = useState(false);
+
   // 1. Setup API Base
   useEffect(() => {
     const defaultApi = "https://devang-inventory.vercel.app";
@@ -1002,34 +1012,119 @@ export default function Booking() {
     }
   };
 
+  const getBookingNights = (checkIn, checkOut) => {
+    if (!checkIn || !checkOut) return 1;
+    const d1 = new Date(checkIn);
+    const d2 = new Date(checkOut);
+    if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return 1;
+    return Math.max(1, Math.round(Math.abs(d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)));
+  };
+
+  const formatReceiptDate = (val) => {
+    if (!val || val === "N/A") return "N/A";
+    const parsed = new Date(val);
+    if (isNaN(parsed.getTime())) return String(val);
+    return parsed.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+  };
+
+  const downloadReceiptElementAsPdf = async (elementId, bookingId) => {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+
+    const loadHtml2pdf = () => {
+      return new Promise((resolve) => {
+        if (window.html2pdf) {
+          resolve();
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+        script.onload = resolve;
+        document.head.appendChild(script);
+      });
+    };
+
+    await loadHtml2pdf();
+    const opt = {
+      margin: [0.4, 0.4, 0.4, 0.4],
+      filename: `Hotel_Devang_Receipt_${bookingId}.pdf`,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: { scale: 2.5, useCORS: true, scrollY: 0, scrollX: 0 },
+      jsPDF: { unit: "in", format: "a4", orientation: "portrait" }
+    };
+    await window.html2pdf().from(element).set(opt).save();
+  };
+
   // PDF download trigger
   const handleDownloadPDF = () => {
     if (!lastBooking) return;
-    const element = document.getElementById("receiptFrame");
-    if (element) {
-      const loadHtml2pdf = () => {
-        return new Promise((resolve) => {
-          if (window.html2pdf) {
-            resolve();
-            return;
-          }
-          const script = document.createElement("script");
-          script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-          script.onload = resolve;
-          document.head.appendChild(script);
-        });
-      };
+    downloadReceiptElementAsPdf("receiptFrame", lastBooking.bookingId);
+  };
 
-      loadHtml2pdf().then(() => {
-        const opt = {
-          margin: [0.4, 0.4, 0.4, 0.4],
-          filename: `Hotel_Devang_Receipt_${lastBooking.bookingId}.pdf`,
-          image: { type: "jpeg", quality: 0.98 },
-          html2canvas: { scale: 2.5, useCORS: true, scrollY: 0, scrollX: 0 },
-          jsPDF: { unit: "in", format: "a4", orientation: "portrait" }
-        };
-        window.html2pdf().from(element).set(opt).save();
+  const handleLookupReceipt = async (e) => {
+    e.preventDefault();
+    setLookupError("");
+
+    const trimmedPhone = lookupPhone.trim();
+    const trimmedDob = lookupDob.trim();
+
+    if (!trimmedPhone && !trimmedDob) {
+      setLookupError("Please enter your mobile number or date of birth (DD-M-YYYY).");
+      return;
+    }
+
+    if (trimmedPhone && trimmedPhone.replace(/\D/g, "").length < 10) {
+      setLookupError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    if (trimmedDob && !/^\d{1,2}[-/]\d{1,2}[-/]\d{4}$/.test(trimmedDob)) {
+      setLookupError("Please enter Date of Birth in DD-M-YYYY format (e.g. 15-8-1995).");
+      return;
+    }
+
+    setIsLookingUpReceipt(true);
+    try {
+      const targetApi = apiBase || "https://devang-inventory.vercel.app";
+      const response = await fetch(`${targetApi}/api/public/lookup-receipt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: trimmedPhone,
+          dob: trimmedDob
+        })
       });
+
+      const data = await response.json();
+      if (!response.ok || !data.success || !Array.isArray(data.bookings) || data.bookings.length === 0) {
+        setLookupError(data.error || "No booking found with the provided details.");
+        return;
+      }
+
+      setLookupResults(data.bookings);
+      setSelectedLookupIndex(0);
+      setShowReceiptLookupModal(true);
+    } catch (err) {
+      console.error("Receipt lookup error:", err);
+      setLookupError("Unable to fetch booking receipt right now. Please try again.");
+    } finally {
+      setIsLookingUpReceipt(false);
+    }
+  };
+
+  const handleDownloadLookupPDF = async () => {
+    const selected = lookupResults[selectedLookupIndex];
+    if (!selected) return;
+    setIsDownloadingLookupPdf(true);
+    try {
+      await downloadReceiptElementAsPdf("lookupReceiptFrame", selected.bookingId);
+    } finally {
+      setIsDownloadingLookupPdf(false);
     }
   };
 
@@ -1092,6 +1187,65 @@ We look forward to welcoming you to Dwarka!`;
 
       {/* MAIN WIZARD AREA */}
       <main>
+        {/* ALREADY BOOKED? RECEIPT LOOKUP BAR */}
+        <section className="receipt-lookup-bar no-print" aria-label="Retrieve Existing Booking Receipt">
+          <div className="receipt-lookup-inner">
+            <div className="receipt-lookup-info">
+              <div className="receipt-lookup-icon">
+                <i className="fa-solid fa-receipt"></i>
+              </div>
+              <div>
+                <div className="receipt-lookup-title">Already Booked? Get Your Receipt</div>
+                <div className="receipt-lookup-sub">Enter mobile number or DOB (dd-m-yyyy) to preview &amp; download</div>
+              </div>
+            </div>
+
+            <form className="receipt-lookup-form" onSubmit={handleLookupReceipt}>
+              <input
+                type="tel"
+                className="receipt-lookup-input"
+                placeholder="Mobile Number"
+                value={lookupPhone}
+                onChange={(e) => {
+                  setLookupPhone(e.target.value);
+                  if (lookupError) setLookupError("");
+                }}
+                aria-label="Mobile Number"
+              />
+              <span className="receipt-lookup-or">OR</span>
+              <input
+                type="text"
+                className="receipt-lookup-input"
+                placeholder="DOB (dd-m-yyyy)"
+                value={lookupDob}
+                onChange={(e) => {
+                  setLookupDob(e.target.value);
+                  if (lookupError) setLookupError("");
+                }}
+                aria-label="Date of Birth in dd-m-yyyy format"
+              />
+              <button type="submit" className="receipt-lookup-btn" disabled={isLookingUpReceipt}>
+                {isLookingUpReceipt ? (
+                  <>
+                    <i className="fa-solid fa-spinner fa-spin"></i> Searching...
+                  </>
+                ) : (
+                  <>
+                    <i className="fa-solid fa-file-invoice"></i> View Receipt
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+
+          {lookupError && (
+            <div className="receipt-lookup-error" role="alert">
+              <i className="fa-solid fa-circle-exclamation"></i>
+              <span>{lookupError}</span>
+            </div>
+          )}
+        </section>
+
         <div className="maint-card" id="bookingCard" style={{ maxWidth: "860px", transform: "translateY(-40px)", margin: "0 auto" }}>
           <div id="bookingWizard" className="wizard-panel">
             {/* Steps Progress Indicator */}
@@ -1818,6 +1972,201 @@ We look forward to welcoming you to Dwarka!`;
           </div>
         </div>
       )}
+
+      {/* EXISTING BOOKING RECEIPT PREVIEW MODAL */}
+      {showReceiptLookupModal && lookupResults[selectedLookupIndex] && (() => {
+        const activeReceipt = lookupResults[selectedLookupIndex];
+        const receiptNights = getBookingNights(activeReceipt.checkIn, activeReceipt.checkOut);
+        const receiptRooms = Array.isArray(activeReceipt.rooms) ? activeReceipt.rooms : [];
+        const calculatedSubtotal = receiptRooms.reduce(
+          (sum, r) => sum + Number(r.pricePerNight || 0) * Number(r.quantity || 1) * receiptNights,
+          0
+        );
+        const subtotalDisplay = calculatedSubtotal > 0
+          ? calculatedSubtotal
+          : Math.round(Number(activeReceipt.totalAmount || 0) / 1.05);
+        const gstDisplay = Math.max(0, Number(activeReceipt.totalAmount || 0) - subtotalDisplay);
+
+        return (
+          <div className="booking-modal-overlay active show" style={{ display: "flex", zIndex: 10050 }}>
+            <div className="booking-modal-container" style={{ maxWidth: "780px", width: "95%" }}>
+              <div className="booking-modal-header">
+                <h3 className="booking-modal-title">
+                  <i className="fa-solid fa-receipt" style={{ color: "var(--gold)" }}></i> Booking Receipt Preview
+                </h3>
+                <button
+                  type="button"
+                  className="booking-modal-close"
+                  onClick={() => setShowReceiptLookupModal(false)}
+                  aria-label="Close receipt preview"
+                >
+                  &times;
+                </button>
+              </div>
+
+              <div className="booking-modal-body" style={{ maxHeight: "74vh", overflowY: "auto" }}>
+                {lookupResults.length > 1 && (
+                  <div className="receipt-selector-strip">
+                    {lookupResults.map((item, idx) => (
+                      <button
+                        key={item.id || item.bookingId || idx}
+                        type="button"
+                        className={`receipt-selector-pill ${idx === selectedLookupIndex ? "active" : ""}`}
+                        onClick={() => setSelectedLookupIndex(idx)}
+                      >
+                        <div>{item.bookingId}</div>
+                        <div style={{ fontSize: "0.68rem", opacity: 0.8 }}>
+                          {formatReceiptDate(item.checkIn)} &rarr; {formatReceiptDate(item.checkOut)}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div
+                  id="lookupReceiptFrame"
+                  className="bill-receipt-frame"
+                  style={{ background: "#fff", color: "#333", padding: "2rem", borderRadius: "12px", border: "1px solid #ddd" }}
+                >
+                  <div className="bill-receipt-header" style={{ textAlign: "center", marginBottom: "1.8rem" }}>
+                    <img src="/Photos/index/logo.png" alt="Hotel Devang Logo" style={{ height: "40px", width: "40px", objectFit: "contain", margin: "0 auto 8px", display: "block" }} />
+                    <span className="bill-receipt-logo" style={{ fontSize: "1.4rem", fontWeight: 700, color: "#880000", letterSpacing: "1px" }}>HOTEL DEVANG</span>
+                    <span className="bill-receipt-gst" style={{ fontFamily: "monospace", fontSize: "10px", color: "#777", display: "block", marginBottom: "2px" }}>GSTIN: 24AADFH4542D2ZU</span>
+                    <span className="bill-receipt-sub" style={{ fontSize: "0.78rem", color: "#555", display: "block" }}>Opp Circuit House, Hospital Rd, Dwarka, Gujarat 361335</span>
+                    <span className="bill-receipt-contact" style={{ fontSize: "0.78rem", color: "#555", display: "block" }}>Ph: +91 98244 02132 &bull; hoteldevang.com</span>
+                    <div className="bill-receipt-badge-container" style={{ marginTop: "10px" }}>
+                      <span className="bill-receipt-badge" style={{ background: "#880000", color: "#fff", padding: "4px 12px", borderRadius: "50px", fontSize: "0.68rem", fontWeight: 600 }}>
+                        PROVISIONAL BOOKING CONFIRMATION
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bill-receipt-meta" style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #eee", borderBottom: "1px solid #eee", padding: "1rem 0", marginBottom: "1.5rem", fontSize: "0.78rem", gap: "1rem", flexWrap: "wrap" }}>
+                    <div className="bill-receipt-meta-col" style={{ textAlign: "left" }}>
+                      <div><span className="bill-receipt-meta-label" style={{ color: "#777" }}>Invoice ID:</span> <span className="bill-receipt-meta-val code" style={{ fontFamily: "monospace", fontWeight: 700 }}>{activeReceipt.bookingId}</span></div>
+                      <div><span className="bill-receipt-meta-label" style={{ color: "#777" }}>Guest Name:</span> <span className="bill-receipt-meta-val" style={{ fontWeight: 600 }}>{activeReceipt.guestName}</span></div>
+                      <div><span className="bill-receipt-meta-label" style={{ color: "#777" }}>Contact Phone:</span> <span className="bill-receipt-meta-val" style={{ fontWeight: 600 }}>{activeReceipt.phone}</span></div>
+                      <div>
+                        <span className="bill-receipt-meta-label" style={{ color: "#777" }}>Date of Birth:</span>{" "}
+                        <span className="bill-receipt-meta-val" style={{ fontWeight: 600 }}>
+                          {formatReceiptDate(activeReceipt.dob)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="bill-receipt-meta-col right" style={{ textAlign: "right" }}>
+                      <div><span className="bill-receipt-meta-label" style={{ color: "#777" }}>Issued Date:</span> <span className="bill-receipt-meta-val" style={{ fontWeight: 600 }}>{formatReceiptDate(activeReceipt.createdAt)}</span></div>
+                      <div>
+                        <span className="bill-receipt-meta-label" style={{ color: "#777" }}>Check-In:</span>{" "}
+                        <span className="bill-receipt-meta-val" style={{ fontWeight: 600 }}>
+                          {formatReceiptDate(activeReceipt.checkIn)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="bill-receipt-meta-label" style={{ color: "#777" }}>Check-Out:</span>{" "}
+                        <span className="bill-receipt-meta-val" style={{ fontWeight: 600 }}>
+                          {formatReceiptDate(activeReceipt.checkOut)}
+                        </span>
+                      </div>
+                      <div><span className="bill-receipt-meta-label" style={{ color: "#777" }}>Duration:</span> <span className="bill-receipt-meta-val" style={{ color: "#880000", fontWeight: 700 }}>{receiptNights} Night{receiptNights > 1 ? "s" : ""}</span></div>
+                    </div>
+                  </div>
+
+                  <div style={{ marginBottom: "1.8rem" }}>
+                    <span className="bill-receipt-section-title" style={{ fontSize: "0.85rem", fontWeight: 700, borderBottom: "1.5px solid #880000", paddingBottom: "3px", display: "inline-block", marginBottom: "8px" }}>Stay Invoice Summary</span>
+                    <table style={{ width: "100%", fontSize: "0.78rem", borderCollapse: "collapse", lineHeight: 1.8 }}>
+                      <thead>
+                        <tr style={{ borderBottom: "1px solid #eee", color: "#777", textAlign: "left", fontWeight: 600 }}>
+                          <th style={{ paddingBottom: "0.4rem" }}>Stay Description</th>
+                          <th style={{ paddingBottom: "0.4rem", textAlign: "center" }}>Nights</th>
+                          <th style={{ paddingBottom: "0.4rem", textAlign: "right" }}>Price Rate</th>
+                          <th style={{ paddingBottom: "0.4rem", textAlign: "right" }}>Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody style={{ color: "#333" }}>
+                        {receiptRooms.map((room, idx) => {
+                          const qty = Number(room.quantity || 1);
+                          const rate = Number(room.pricePerNight || 0);
+                          const rowTotal = rate * qty * receiptNights;
+                          const extraMattressStr = room.guests > 2 && room.roomType !== "Standard" ? ` + ${room.guests - 2} Extra Mattress` : "";
+                          return (
+                            <tr key={idx} style={{ borderBottom: "1px solid #f9f9f9" }}>
+                              <td style={{ padding: "0.5rem 0" }}>
+                                {qty}x {room.roomType} ({room.selectedSubtype}){extraMattressStr}
+                              </td>
+                              <td style={{ padding: "0.5rem 0", textAlign: "center" }}>{receiptNights}</td>
+                              <td style={{ padding: "0.5rem 0", textAlign: "right" }}>₹{rate.toLocaleString("en-IN")}</td>
+                              <td style={{ padding: "0.5rem 0", textAlign: "right", fontWeight: 600 }}>₹{rowTotal.toLocaleString("en-IN")}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div style={{ borderTop: "1.5px solid #eee", paddingTop: "1rem", display: "flex", flexDirection: "column", gap: "0.4rem", fontSize: "0.8rem", color: "#333", lineHeight: 1.5 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 500 }}>
+                      <span>Room Tariff Subtotal:</span>
+                      <span style={{ color: "#000", fontWeight: 600 }}>₹{subtotalDisplay.toLocaleString("en-IN")}</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 500, borderBottom: "1px dashed #eee", paddingBottom: "0.4rem" }}>
+                      <span>Mandatory GST (5%):</span>
+                      <span style={{ color: "#000", fontWeight: 600 }}>₹{gstDisplay.toLocaleString("en-IN")}</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, marginTop: "0.2rem" }}>
+                      <span>Total Booking Fare (Sum Stay Tariff):</span>
+                      <span style={{ color: "#000", fontWeight: 700 }}>₹{Number(activeReceipt.totalAmount || 0).toLocaleString("en-IN")}</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", color: "#1e7e34", fontWeight: 500 }}>
+                      <span>Advance Paid:</span>
+                      <span style={{ fontWeight: 600 }}>- ₹{Number(activeReceipt.paidAmount || 0).toLocaleString("en-IN")}</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", color: "#880000", fontWeight: 700, borderTop: "2px double #ddd", paddingTop: "0.6rem", marginTop: "0.2rem", fontSize: "0.95rem" }}>
+                      <span>BALANCE PAYABLE AT CHECK-IN:</span>
+                      <span style={{ fontWeight: 700 }}>₹{Number(activeReceipt.dueAmount || 0).toLocaleString("en-IN")}</span>
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: "2.2rem", borderTop: "1px solid #f0f0f0", paddingTop: "1.2rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1.5rem", flexWrap: "wrap" }}>
+                    <div style={{ fontSize: "0.72rem", color: "#888", maxWidth: "260px", lineHeight: 1.4 }}>
+                      * GST is compulsory for room booking purposes. This provisional receipt represents a dynamic booking confirmation. Please present this document or booking code during check-in at reception.
+                    </div>
+                    <div className="bill-receipt-stamp" style={{ border: "2px dashed #1e7e34", color: "#1e7e34", transform: "rotate(-10deg)", padding: "5px 12px", fontWeight: 700, borderRadius: "5px", textTransform: "uppercase" }}>
+                      <span style={{ fontSize: "0.58rem", letterSpacing: "0.5px", display: "block", textAlign: "center" }}>HOTEL DEVANG DWARKA</span>
+                      <span style={{ display: "block", textAlign: "center", fontSize: "0.9rem" }}>{(activeReceipt.bookingStatus || "CONFIRMED").toUpperCase()}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="modal-footer" style={{ display: "flex", gap: "0.75rem", justifyContent: "flex-end", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-modal-cancel"
+                  onClick={() => setShowReceiptLookupModal(false)}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-modal-confirm"
+                  onClick={handleDownloadLookupPDF}
+                  disabled={isDownloadingLookupPdf}
+                >
+                  {isDownloadingLookupPdf ? (
+                    <>
+                      <i className="fa-solid fa-spinner fa-spin"></i> Generating PDF...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-solid fa-file-arrow-down"></i> Download PDF Receipt
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
