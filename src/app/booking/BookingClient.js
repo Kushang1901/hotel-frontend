@@ -28,6 +28,7 @@ export default function Booking() {
   const [publicCurrentMonth, setPublicCurrentMonth] = useState(new Date());
   const [publicBookings, setPublicBookings] = useState([]);
   const [publicBlocks, setPublicBlocks] = useState([]);
+  const [publicRestrictions, setPublicRestrictions] = useState([]);
   const [publicCalendarLoaded, setPublicCalendarLoaded] = useState(false);
   const [holidays, setHolidays] = useState({});
 
@@ -93,6 +94,7 @@ export default function Booking() {
         if (data && data.success) {
           setPublicBookings(data.bookings || []);
           setPublicBlocks(data.blocks || []);
+          setPublicRestrictions(data.restrictions || []);
           setPublicCalendarLoaded(true);
         }
       } catch (err) {
@@ -394,6 +396,24 @@ export default function Booking() {
     return `${year}-${month}-${day}`;
   };
 
+  const normalizeRoomType = (roomType) => {
+    if (!roomType || typeof roomType !== "string") return null;
+    const cleaned = roomType
+      .trim()
+      .toLowerCase()
+      .replace(/^\d+\s*x\s*/i, "")
+      .replace(/\s+rooms?$/i, "")
+      .trim();
+
+    if (cleaned === "standard") return "Standard";
+    if (cleaned === "deluxe") return "Deluxe";
+    if (cleaned === "super deluxe" || cleaned === "super-deluxe" || cleaned === "super_deluxe") {
+      return "Super Deluxe";
+    }
+    if (cleaned === "suite") return "Suite";
+    return null;
+  };
+
   const getPublicDayStats = (date) => {
     const targetTime = date.getTime();
 
@@ -414,7 +434,7 @@ export default function Booking() {
     const blockedTypes = new Set(
       dailyBlocks
         .filter((block) => block.roomType !== "All")
-        .map((block) => block.roomType)
+        .map((block) => normalizeRoomType(block.roomType) || block.roomType)
     );
 
     const bookedCounts = { "Standard": 0, "Deluxe": 0, "Super Deluxe": 0, "Suite": 0 };
@@ -422,38 +442,63 @@ export default function Booking() {
     dailyBookings.forEach((b) => {
       if (b.rooms && b.rooms.length > 0) {
         b.rooms.forEach((room) => {
-          const type = room.roomType;
-          if (bookedCounts[type] !== undefined) {
+          const type = normalizeRoomType(room.roomType);
+          if (type && bookedCounts[type] !== undefined) {
             bookedCounts[type] += Number(room.quantity) || 1;
           }
         });
       } else if (b.roomType) {
-        const type = b.roomType;
-        if (bookedCounts[type] !== undefined) {
-          bookedCounts[type] += 1;
-        }
+        b.roomType.split(",").forEach((part) => {
+          const trimmed = part.trim();
+          const qtyMatch = trimmed.match(/^(\d+)\s*x\s*(.+)$/i);
+          const qty = qtyMatch ? Number(qtyMatch[1]) || 1 : 1;
+          const type = normalizeRoomType(qtyMatch ? qtyMatch[2] : trimmed);
+          if (type && bookedCounts[type] !== undefined) {
+            bookedCounts[type] += qty;
+          }
+        });
+      }
+    });
+
+    const dailyRestrictions = publicRestrictions.filter((r) => {
+      const startTime = normalizeDbDate(r.startDate);
+      const endTime = normalizeDbDate(r.endDate);
+      return targetTime >= startTime && targetTime <= endTime;
+    });
+
+    const restrictionBlockedCounts = {};
+    dailyRestrictions.forEach((r) => {
+      const type = normalizeRoomType(r.roomType);
+      if (!type) return;
+      const count = Number(r.blockedCount) || 0;
+      if (count > (restrictionBlockedCounts[type] || 0)) {
+        restrictionBlockedCounts[type] = count;
       }
     });
 
     const roomStats = Object.keys(TOTAL_CAPACITIES).map((type) => {
       const cap = TOTAL_CAPACITIES[type];
+      const restricted = restrictionBlockedCounts[type] || 0;
+      const effectiveCap = Math.max(0, cap - restricted);
       const booked = bookedCounts[type] || 0;
       const isBlocked = isHotelFullyBlocked || blockedTypes.has(type);
-      const available = isBlocked ? 0 : Math.max(0, cap - booked);
+      const available = isBlocked ? 0 : Math.max(0, effectiveCap - booked);
 
-      return { type, cap, booked, available, isBlocked };
+      return { type, cap, restricted, effectiveCap, booked, available, isBlocked };
     });
 
     const totalRooms = Object.values(TOTAL_CAPACITIES).reduce((sum, c) => sum + c, 0);
     const totalBooked = Object.values(bookedCounts).reduce((sum, b) => sum + b, 0);
+    const totalRestricted = Object.values(restrictionBlockedCounts).reduce((sum, r) => sum + r, 0);
     const totalBlockedCount = roomStats.filter((r) => r.isBlocked).length;
+    const totalAvailableAll = roomStats.reduce((sum, r) => sum + r.available, 0);
 
     let dayStatus = "Available";
     if (isHotelFullyBlocked) {
       dayStatus = "Blocked";
-    } else if (totalBooked >= totalRooms) {
+    } else if (totalAvailableAll === 0) {
       dayStatus = "Sold Out";
-    } else if (totalBooked > 0 || totalBlockedCount > 0) {
+    } else if (totalBooked > 0 || totalRestricted > 0 || totalBlockedCount > 0) {
       dayStatus = "Partially Booked";
     }
 
@@ -579,7 +624,7 @@ export default function Booking() {
       const borderStyle = isToday ? { border: "1px solid var(--gold-border)", background: "rgba(202,160,53,0.06)" } : {};
 
       const handleCellClick = () => {
-        const dateStr = getLocalDateString(item.date);
+        const dateStr = item.date.toISOString().split("T")[0];
         if (!checkInVal || (checkInVal && checkOutVal)) {
           setCheckInVal(dateStr);
           setCheckOutVal("");
@@ -814,6 +859,21 @@ export default function Booking() {
       setAlertMsg("Please select at least one room to book.");
       return;
     }
+
+    // Validate combined quantities per room type across all rows
+    const requestedByType = {};
+    for (const room of selectedRooms) {
+      requestedByType[room.roomType] = (requestedByType[room.roomType] || 0) + (Number(room.quantity) || 1);
+    }
+    for (const [typeId, totalQty] of Object.entries(requestedByType)) {
+      const roomInfo = roomTypesList.find((r) => r.id === typeId);
+      const available = roomInfo ? roomInfo.availableCount : 0;
+      if (totalQty > available) {
+        setAlertMsg(`Only ${available} ${roomInfo?.name || typeId}(s) available for the selected dates, but you selected ${totalQty}.`);
+        return;
+      }
+    }
+
     setShowConfirmModal(true);
   };
 
@@ -849,7 +909,7 @@ export default function Booking() {
         const pricePerNight = baseRate + mattressCharge;
 
         return {
-          roomType: roomInfo.name, // e.g. Standard, Deluxe
+          roomType: roomInfo.id, // canonical: Standard, Deluxe, Super Deluxe, Suite
           selectedSubtype: room.selectedSubtype,
           quantity: room.quantity,
           guests: room.guests,
