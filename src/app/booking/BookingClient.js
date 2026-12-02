@@ -72,6 +72,8 @@ export default function Booking() {
   const [lookupResults, setLookupResults] = useState([]);
   const [selectedLookupIndex, setSelectedLookupIndex] = useState(0);
   const [showReceiptLookupModal, setShowReceiptLookupModal] = useState(false);
+  const [showReceiptNotFoundModal, setShowReceiptNotFoundModal] = useState(false);
+  const [receiptNotFoundMsg, setReceiptNotFoundMsg] = useState("");
   const [isDownloadingLookupPdf, setIsDownloadingLookupPdf] = useState(false);
 
   // 1. Setup API Base
@@ -1049,14 +1051,38 @@ export default function Booking() {
     };
 
     await loadHtml2pdf();
-    const opt = {
-      margin: [0.4, 0.4, 0.4, 0.4],
-      filename: `Hotel_Devang_Receipt_${bookingId}.pdf`,
-      image: { type: "jpeg", quality: 0.98 },
-      html2canvas: { scale: 2.5, useCORS: true, scrollY: 0, scrollX: 0 },
-      jsPDF: { unit: "in", format: "a4", orientation: "portrait" }
-    };
-    await window.html2pdf().from(element).set(opt).save();
+
+    // Clone into a clean off-screen container at fixed desktop invoice width
+    // so modal scroll/overflow never clips or alters the downloaded PDF design.
+    const wrapper = document.createElement("div");
+    wrapper.style.position = "fixed";
+    wrapper.style.left = "-99999px";
+    wrapper.style.top = "0";
+    wrapper.style.width = "760px";
+    wrapper.style.background = "#ffffff";
+    wrapper.style.zIndex = "-1";
+    wrapper.className = "page-booking";
+
+    const clone = element.cloneNode(true);
+    clone.style.width = "100%";
+    clone.style.maxWidth = "760px";
+    clone.style.margin = "0";
+    clone.style.boxShadow = "none";
+    wrapper.appendChild(clone);
+    document.body.appendChild(wrapper);
+
+    try {
+      const opt = {
+        margin: [0.35, 0.35, 0.35, 0.35],
+        filename: `Hotel_Devang_Receipt_${bookingId}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2.5, useCORS: true, scrollY: 0, scrollX: 0, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "in", format: "a4", orientation: "portrait" }
+      };
+      await window.html2pdf().from(clone).set(opt).save();
+    } finally {
+      document.body.removeChild(wrapper);
+    }
   };
 
   // PDF download trigger
@@ -1072,7 +1098,8 @@ export default function Booking() {
     const trimmedPhone = lookupPhone.trim();
 
     if (!trimmedPhone || trimmedPhone.replace(/\D/g, "").length < 10) {
-      setLookupError("Please enter a valid 10-digit mobile number.");
+      setReceiptNotFoundMsg("Please enter a valid 10-digit mobile number used during your booking.");
+      setShowReceiptNotFoundModal(true);
       return;
     }
 
@@ -1089,7 +1116,10 @@ export default function Booking() {
 
       const data = await response.json();
       if (!response.ok || !data.success || !Array.isArray(data.bookings) || data.bookings.length === 0) {
-        setLookupError(data.error || "No booking found with the provided details.");
+        setReceiptNotFoundMsg(
+          data.error || "Sorry! We couldn't find any booking invoice for this mobile number."
+        );
+        setShowReceiptNotFoundModal(true);
         return;
       }
 
@@ -2099,6 +2129,20 @@ We look forward to welcoming you to Dwarka!`;
                       <span>BALANCE PAYABLE AT CHECK-IN:</span>
                       <span style={{ fontWeight: 700 }}>₹{Number(activeReceipt.dueAmount || 0).toLocaleString("en-IN")}</span>
                     </div>
+
+                    <div style={{ borderTop: "1px dashed #eee", paddingTop: "0.6rem", marginTop: "0.6rem", fontSize: "0.72rem", lineHeight: 1.4, color: "#444" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "2px" }}>
+                        <span style={{ fontWeight: 600, color: "#555" }}>Check-In Time:</span>
+                        <span style={{ fontWeight: 600, color: "#000" }}>12:30 PM onwards</span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "2px" }}>
+                        <span style={{ fontWeight: 600, color: "#555" }}>Check-Out Time:</span>
+                        <span style={{ fontWeight: 600, color: "#000" }}>10:00 AM (Next Day)</span>
+                      </div>
+                      <p style={{ fontSize: "0.65rem", color: "#777", fontStyle: "italic", margin: "4px 0 0 0", lineHeight: 1.3 }}>
+                        * Note: 24-hour stay/booking service is not available. Standard check-in and check-out timings apply strictly.
+                      </p>
+                    </div>
                   </div>
 
                   <div style={{ marginTop: "2.2rem", borderTop: "1px solid #f0f0f0", paddingTop: "1.2rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1.5rem", flexWrap: "wrap" }}>
@@ -2142,6 +2186,56 @@ We look forward to welcoming you to Dwarka!`;
           </div>
         );
       })()}
+
+      {/* INVOICE NOT FOUND POPUP MODAL */}
+      {showReceiptNotFoundModal && (
+        <div className="booking-modal-overlay active show" style={{ display: "flex", zIndex: 10060 }}>
+          <div className="booking-modal-container" style={{ maxWidth: "460px", width: "92%" }}>
+            <div className="booking-modal-header" style={{ background: "linear-gradient(135deg, #2b0808 0%, #150202 100%)", borderBottom: "1px solid rgba(202, 160, 53, 0.35)" }}>
+              <h3 className="booking-modal-title" style={{ color: "var(--gold-light)" }}>
+                <i className="fa-solid fa-file-circle-xmark" style={{ color: "#ff6b6b" }}></i> Invoice Not Found
+              </h3>
+              <button
+                type="button"
+                className="booking-modal-close"
+                onClick={() => setShowReceiptNotFoundModal(false)}
+                aria-label="Close modal"
+              >
+                &times;
+              </button>
+            </div>
+            <div className="booking-modal-body" style={{ textAlign: "center", padding: "2rem 1.75rem 1.6rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem" }}>
+              <div style={{ background: "rgba(239, 68, 68, 0.1)", border: "1.5px solid rgba(239, 68, 68, 0.3)", borderRadius: "50%", width: "72px", height: "72px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <i className="fa-solid fa-magnifying-glass-minus" style={{ color: "#ff6b6b", fontSize: "2rem" }}></i>
+              </div>
+              <h4 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "1.45rem", color: "#fff", fontWeight: 700, margin: 0 }}>
+                Sorry, We Couldn&apos;t Find Your Invoice
+              </h4>
+              <p style={{ fontSize: "0.9rem", color: "rgba(253, 248, 241, 0.8)", lineHeight: 1.55, margin: 0 }}>
+                {receiptNotFoundMsg || "No booking record exists for this mobile number in our database."}
+              </p>
+              {lookupPhone.trim() && (
+                <div style={{ background: "rgba(202, 160, 53, 0.08)", border: "1px solid rgba(202, 160, 53, 0.25)", borderRadius: "8px", padding: "0.55rem 1rem", fontSize: "0.85rem", color: "var(--gold-light)", fontWeight: 600 }}>
+                  Searched Mobile: {lookupPhone.trim()}
+                </div>
+              )}
+              <p style={{ fontSize: "0.78rem", color: "rgba(253, 248, 241, 0.58)", lineHeight: 1.45, margin: 0 }}>
+                Please double-check the mobile number used at the time of booking, or contact Hotel Devang reception at <strong style={{ color: "#fff" }}>+91 98244 02132</strong>.
+              </p>
+            </div>
+            <div className="modal-footer" style={{ background: "rgba(15, 3, 3, 0.5)", padding: "1.1rem 1.75rem", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+              <button
+                type="button"
+                className="btn btn-modal-confirm"
+                style={{ width: "100%", justifyContent: "center" }}
+                onClick={() => setShowReceiptNotFoundModal(false)}
+              >
+                <i className="fa-solid fa-rotate-left"></i> Try Another Mobile Number
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
