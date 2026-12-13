@@ -364,12 +364,19 @@
     gap: 10px;
   }
 
+  .topArchWrap {
+    height: auto;
+    min-height: 0;
+    padding: 4px 0;
+  }
+
   .cornerOrnament {
     width: 30px;
     height: 30px;
   }
 
   .knockerWrap {
+    top: 63%;
     width: 34px;
     height: 48px;
   }
