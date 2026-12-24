@@ -955,6 +955,15 @@ export default function Booking() {
         handler: function (rzpResponse) {
           verifyPayment(rzpResponse, data.orderId, formattedRooms);
         },
+        modal: {
+          ondismiss: function () {
+            fetch(`${apiBase}/api/public/release-hold`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ orderId: data.orderId })
+            }).catch(() => {});
+          }
+        },
         prefill: {
           name: guestName,
           contact: guestPhone
