@@ -20,23 +20,8 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "Very good hotel nearby Beach. Service okay. I lived here for two days and the first day was okay, but on the second day, some requirements about services like Drinking water and the Towels, we required to tell them then they are not providing us directly for the second day without any request. Rest all services are best. Parking available.",
-    "author": "Yogesh Prajapati",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "Very good hotel nearby Beach. Service okay. I lived here for two days and the first day was okay, but on the second day, some requirements about services like Drinking water and the Towels, we required to tell them then they are not providing us directly for the second day without any request. Rest all services are best. Parking available.",
-    "author": "Yogesh Prajapati",
-    "stars": "★★★★★"
-  },
-  {
     "text": "clean, well maintained, clean air, location- Light house view window. room service tea. Head 1 km up to the Bhadkeshwar temple and sunset point, after dinner you can spend time just by walking there. Head 1 km down and its main temple of Dwarkadhish",
     "author": "Heema Lathiya",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "Rooms available at reasonable rate. Parking is available. Hotel Devang is mostly favourite for family function. As it has open space with kitchen facility available. It suitable for 500 to 1000 people Lunch/ Dinner. Also rooms available in same campus. Most attractive thing is location of the Hotel. It is situated near prime locations. Service by the staff is reasonable, you will not disappoint.",
-    "author": "ITI Dwarka",
     "stars": "★★★★★"
   },
   {
@@ -55,11 +40,6 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "The location is on outskirts of Dwarka and near the Circuit House. Sea is at walkable distance. The area is peaceful. No shops nearby. There is parking space available. Also if you carry kitchen for your group, you can utilize the space for kitchen with their permission.",
-    "author": "Niranjan MK",
-    "stars": "★★★★★"
-  },
-  {
     "text": "A Marvelous Hotel Nearby Shree Bhadkeshwar Temple,Sea Beach. 700 Meter walking distance from Shree Dwarkadhishji Temple,Night Food Area,Service Better,Staff Helpful,Owner Good Nature. I satyed here 3 Times in Last 3 Months. I Visit every month to Shree Dwarkadhish Temple n Devang Hotel We Have Family Relation With Owner of Hotel",
     "author": "Harsh Prajapati",
     "stars": "★★★★★"
@@ -75,11 +55,6 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "Stayed here for two nights and had a good experience. The rooms were well maintained, spacious and clean. The staff was polite and welcoming. The tarriff was on higher side as it was peak tourist season when we visited otherwise its a good stay option keeping there regular tarriffs in mind.",
-    "author": "Sagar Chamoli",
-    "stars": "★★★★★"
-  },
-  {
     "text": "Highly recommended for those who wants a budget hotel in Dwarka. Don't judge this hotel only by looking from outside. It is totally different from inside. All the basic amenities are included in this Hotel. Rooms and bathroom were clean, Rooms were spacious, staff behaviour were very good.",
     "author": "Neel Bhabhor",
     "stars": "★★★★★"
@@ -90,28 +65,8 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "Hotel is situated at 100 meters far from dwarka sunset point. Rooms were in good in condition and lot of spaces. Room service was pretty good, anything you need in the room they will be there for your help. All rooms were air conditioner (AC), in rooms you will find towels for bath, drinking water, glasses for drinks, and much more. Room charges were good but fooding charges were more than room rent. Dwarka was awesome, clean and tidy place to visit.",
-    "author": "Kartikey Chaurasiya",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "Good newly renovated rooms. Quiet location within Dwarka. Helpful management. No meals served though they willing to help order in or provide info. Seashore a short walk away for mornings and sunsets. A bit rough on the edges but value for money for Dwarka. Great for family groups.",
-    "author": "Mona Mehta",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "The location is not close to temple but the rooms were great. The terrace view was just awesome. Sea can be seen from some rooms of the hotel. Great place to stay",
-    "author": "Bhushan Deshmukh",
-    "stars": "★★★★★"
-  },
-  {
     "text": "Very nice clean and hygienic place. For food I would recommend to go out. But a great place to stay, great location near sunset point and sea view. Good people in staff with nice attitude and supportive nature. I have stayed here thrice.",
     "author": "HARDIK CHAUHAN",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "Good rooms, polite staff, good service, good location. I did find cockroaches in the cupboards",
-    "author": "Dharmit Lakhani",
     "stars": "★★★★★"
   },
   {
@@ -132,16 +87,6 @@ export const testimonials = [
   {
     "text": "Very fantastic place for stay. About 5 minute walk from Dwarka beach. Helpful staff. Parking available at the venu. Event hall available. Room service available by ☎️ in every rooms. Clean and tidy rooms, shower and toilets. Good room and wardrobe space.",
     "author": "Rakeshkumar Patel",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "Best hotel in Dwarka, peaceful area, little far from main temple. Price per night is little high but it's ok as compare to cleanness and facilities. Room rent is 900/- per day (November 2018)",
-    "author": "Nilesh Thakor",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "New deluxe rooms are very good. Near to Bhadkeshwar temple and sunset point. Very reasonable tariff for ac rooms. Only one thing is missing is that they dont have kitchen for guests so even for tea and coffee we have go outside.",
-    "author": "D Gohel",
     "stars": "★★★★★"
   },
   {
@@ -177,11 +122,6 @@ export const testimonials = [
   {
     "text": "Nice stay with clean rooms. Closer proximity to dwarka sunset point, Shri Dwarkadish Mandir, eateries shops, parking space, cooperative & helpful staff.",
     "author": "Aparna Nijgal",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "Good hotel, staff well mannered and friendly, and always ready to guide you.They don't have restaurant,but provide you with tea and breakfast if you tell in advance",
-    "author": "Saiprakash Nair",
     "stars": "★★★★★"
   },
   {
@@ -230,11 +170,6 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "The rooms are very nice and spacious. The service is okay, and the location is in a decent place.",
-    "author": "Devang vachheta",
-    "stars": "★★★★★"
-  },
-  {
     "text": "Nice enjoyable rooms. Staff is excellent. Rooms are spacious & well equipped. Location is also suitable.",
     "author": "indubhai parikh",
     "stars": "★★★★★"
@@ -260,16 +195,6 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "Extremely customer oriented and thoroughly knowledged owners ( they are owners at desk not employees ) that makes difference In big city this kind of stay would cost 3 times",
-    "author": "dhaval kansara",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "I was there for Marriage function , unable to tell about rooms , but overall good hotel",
-    "author": "Maulik Pankhaniya",
-    "stars": "★★★★★"
-  },
-  {
     "text": "Great place near the temple, sunset point and lighthouse. All within walking distance. Calm and quiet place with lighthouse visible at night.",
     "author": "Armaan Mishra",
     "stars": "★★★★★"
@@ -282,11 +207,6 @@ export const testimonials = [
   {
     "text": "Very Good place to stay nearest to bhadkeshwar mahadev mandir & sun set point",
     "author": "Mahesh Kuber",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "Good rooms, staff is also good, just need to elaborate room amenities, booker online was cheaper than directly.",
-    "author": "Dharam Veer Aujla",
     "stars": "★★★★★"
   },
   {
@@ -345,18 +265,8 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "Rooms are good. Location is also good and silent. A bit far from temple for a walk.",
-    "author": "H M SUNIL KUMAR",
-    "stars": "★★★★★"
-  },
-  {
     "text": "Very nice hotel. I would recommend everyone to visit this hotel.excellent sevice",
     "author": "Akhil Gautam",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "It's near of toran guest house ,there is 6 room include a.c. so it's better place for retiring",
-    "author": "MAG",
     "stars": "★★★★★"
   },
   {
@@ -410,11 +320,6 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "Room service is not good. Food is average. Need professional management.",
-    "author": "Harinesh Pandya",
-    "stars": "★★★★★"
-  },
-  {
     "text": "Nice hotel ,Nice location , Nice service & more than enough parking space for four wheeler.",
     "author": "Sanjiv Kumar",
     "stars": "★★★★★"
@@ -455,11 +360,6 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "Verry Good place in Dwarka Gujrat with Convent to Go Every where in Dwarka Near sea shore & Good Atmosphere their service is ok",
-    "author": "Rajendra Gokani",
-    "stars": "★★★★★"
-  },
-  {
     "text": "A good place for private occasions, good rooms, accessibility to nearby temples.",
     "author": "Apurva Mehta",
     "stars": "★★★★★"
@@ -485,11 +385,6 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "Staff is so nice and humble..food is ok ok..especially paneer dishes",
-    "author": "Devesh Singh",
-    "stars": "★★★★★"
-  },
-  {
     "text": "economic friendly hotel. staff is cooperative too..",
     "author": "Ruchi Ashish Mishra",
     "stars": "★★★★★"
@@ -510,18 +405,8 @@ export const testimonials = [
     "stars": "★★★★★"
   },
   {
-    "text": "I am very excited to start business with u sir ji i am big fan of u",
-    "author": "Mitesh Khilwani",
-    "stars": "★★★★★"
-  },
-  {
     "text": "Good hotel,good personalised service,good people, ample parking",
     "author": "Dharam Sharma",
-    "stars": "★★★★★"
-  },
-  {
-    "text": "Wonderful Safe Economical Clean Hygiene Good management",
-    "author": "Jignesh Barot",
     "stars": "★★★★★"
   },
   {
