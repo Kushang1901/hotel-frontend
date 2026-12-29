@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { testimonials } from "@/data/testimonials";
+import { testimonials as fallbackTestimonials } from "@/data/testimonials";
+import { mergeAndFilterPositiveReviews } from "@/lib/reviewSentiment";
 import "./css/index.css";
 
 export default function Home() {
@@ -178,21 +179,67 @@ export default function Home() {
     };
   }, [currentSlide, isPlaying]);
 
-  // === TESTIMONIALS SLIDER STATE ===
+  // === TESTIMONIALS SLIDER STATE (LIVE GOOGLE POSITIVE REVIEWS) ===
+  const [displayedTestimonials, setDisplayedTestimonials] = useState(() =>
+    mergeAndFilterPositiveReviews([], fallbackTestimonials)
+  );
+  const [googleSummary, setGoogleSummary] = useState({ rating: null, totalReviews: null, isLive: false });
   const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [isTestimonialPaused, setIsTestimonialPaused] = useState(false);
   const [expandedTestimonials, setExpandedTestimonials] = useState({});
   const visibleCards = 3;
   const testimonialTimerRef = useRef(null);
 
+  // Fetch real-time positive Google reviews from inventory API
+  useEffect(() => {
+    let active = true;
+    const fetchLiveGoogleReviews = async () => {
+      try {
+        const isLocal =
+          typeof window !== "undefined" &&
+          (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+        const apiBase =
+          process.env.NEXT_PUBLIC_INVENTORY_API_URL ||
+          (isLocal ? "http://localhost:3000" : "https://devang-inventory.vercel.app");
+
+        const res = await fetch(`${apiBase}/api/public/google-reviews`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!active || !data?.success) return;
+
+        const liveList = Array.isArray(data.reviews) ? data.reviews : [];
+        if (liveList.length > 0) {
+          const merged = mergeAndFilterPositiveReviews(liveList, fallbackTestimonials);
+          setDisplayedTestimonials(merged);
+          setTestimonialIndex(0);
+        }
+        if (data.rating || data.totalReviews) {
+          setGoogleSummary({
+            rating: data.rating || null,
+            totalReviews: data.totalReviews || null,
+            isLive: String(data.source || "").startsWith("google-live"),
+          });
+        }
+      } catch {
+        // Silently keep sentiment-filtered curated fallback reviews
+      }
+    };
+
+    fetchLiveGoogleReviews();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Auto-scroll testimonials
   useEffect(() => {
     const isAnyExpanded = Object.values(expandedTestimonials).some(val => val === true);
+    const maxIndex = Math.max(0, displayedTestimonials.length - visibleCards);
     
-    if (!isTestimonialPaused && !isAnyExpanded) {
+    if (!isTestimonialPaused && !isAnyExpanded && maxIndex > 0) {
       testimonialTimerRef.current = setInterval(() => {
         setTestimonialIndex((prev) => {
-          if (prev < testimonials.length - visibleCards) {
+          if (prev < maxIndex) {
             return prev + 1;
           }
           return 0;
@@ -205,18 +252,20 @@ export default function Home() {
         clearInterval(testimonialTimerRef.current);
       }
     };
-  }, [isTestimonialPaused, expandedTestimonials]);
+  }, [isTestimonialPaused, expandedTestimonials, displayedTestimonials.length]);
 
   const handlePrevTestimonial = () => {
+    const maxIndex = Math.max(0, displayedTestimonials.length - visibleCards);
     setTestimonialIndex((prev) => {
       if (prev > 0) return prev - 1;
-      return testimonials.length - visibleCards;
+      return maxIndex;
     });
   };
 
   const handleNextTestimonial = () => {
+    const maxIndex = Math.max(0, displayedTestimonials.length - visibleCards);
     setTestimonialIndex((prev) => {
-      if (prev < testimonials.length - visibleCards) return prev + 1;
+      if (prev < maxIndex) return prev + 1;
       return 0;
     });
   };
@@ -437,6 +486,17 @@ export default function Home() {
       <section className="google-testimonials">
         <div className="container">
           <h2 className="testimonial-heading">Discover Why Guests Love Staying Here</h2>
+          {googleSummary.rating && (
+            <div style={{ textAlign: "center", marginTop: "-14px", marginBottom: "22px", fontSize: "0.95rem", color: "#475569", fontWeight: 600 }}>
+              <span style={{ color: "#caa035", marginRight: "6px" }}>★ {Number(googleSummary.rating).toFixed(1)}</span>
+              {googleSummary.totalReviews ? `based on ${googleSummary.totalReviews} Google reviews` : "verified positive Google reviews"}
+              {googleSummary.isLive && (
+                <span style={{ marginLeft: "8px", fontSize: "0.75rem", background: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0", padding: "2px 8px", borderRadius: "999px", fontWeight: 700 }}>
+                  LIVE
+                </span>
+              )}
+            </div>
+          )}
           <div className="testimonial-wrapper">
             <button className="testimonial-btn prev-btn" onClick={handlePrevTestimonial}>&#10094;</button>
 
@@ -449,7 +509,7 @@ export default function Home() {
                   transform: `translateX(-${testimonialIndex * (100 / visibleCards)}%)`
                 }}
               >
-                {testimonials.map((item, idx) => {
+                {displayedTestimonials.map((item, idx) => {
                   const isExpanded = !!expandedTestimonials[idx];
                   const shouldShowReadMore = item.text.length > 150;
                   
