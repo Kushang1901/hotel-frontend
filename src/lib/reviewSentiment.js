@@ -54,6 +54,17 @@ const STRONG_NEGATIVE_PATTERNS = [
   /\blittle\s+(high|far)\b/i,
   /\bvery\s+bad\b/i,
   /\btoo\s+bad\b/i,
+  /\bservice\s+(is\s+)?ok(ay)?\b/i,
+  /\bcheaper\s+than\s+directly\b/i,
+  /\bjust\s+need\s+to\b/i,
+  /\bno\s+shops\s+nearby\b/i,
+  /\bdon'?t\s+have\s+restaurant\b/i,
+  /\bdont\s+have\s+restaurant\b/i,
+  /\bunable\s+to\s+tell\s+about\s+rooms\b/i,
+  /\bnot\s+(great|helpful|friendly|worth|clean|comfortable)\b/i,
+  /\bworst\s+(stay|hotel|experience|staff|room)\b/i,
+  /\bdon'?t\s+(book|stay|visit|recommend)\b/i,
+  /\bdo\s+not\s+(book|stay|visit|recommend)\b/i,
 ];
 
 const POSITIVE_KEYWORDS = [

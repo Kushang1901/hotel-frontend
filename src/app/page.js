@@ -183,7 +183,6 @@ export default function Home() {
   const [displayedTestimonials, setDisplayedTestimonials] = useState(() =>
     mergeAndFilterPositiveReviews([], fallbackTestimonials)
   );
-  const [googleSummary, setGoogleSummary] = useState({ rating: null, totalReviews: null, isLive: false });
   const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [isTestimonialPaused, setIsTestimonialPaused] = useState(false);
   const [expandedTestimonials, setExpandedTestimonials] = useState({});
@@ -212,13 +211,6 @@ export default function Home() {
           const merged = mergeAndFilterPositiveReviews(liveList, fallbackTestimonials);
           setDisplayedTestimonials(merged);
           setTestimonialIndex(0);
-        }
-        if (data.rating || data.totalReviews) {
-          setGoogleSummary({
-            rating: data.rating || null,
-            totalReviews: data.totalReviews || null,
-            isLive: String(data.source || "").startsWith("google-live"),
-          });
         }
       } catch {
         // Silently keep sentiment-filtered curated fallback reviews
@@ -486,17 +478,6 @@ export default function Home() {
       <section className="google-testimonials">
         <div className="container">
           <h2 className="testimonial-heading">Discover Why Guests Love Staying Here</h2>
-          {googleSummary.rating && (
-            <div style={{ textAlign: "center", marginTop: "-14px", marginBottom: "22px", fontSize: "0.95rem", color: "#475569", fontWeight: 600 }}>
-              <span style={{ color: "#caa035", marginRight: "6px" }}>★ {Number(googleSummary.rating).toFixed(1)}</span>
-              {googleSummary.totalReviews ? `based on ${googleSummary.totalReviews} Google reviews` : "verified positive Google reviews"}
-              {googleSummary.isLive && (
-                <span style={{ marginLeft: "8px", fontSize: "0.75rem", background: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0", padding: "2px 8px", borderRadius: "999px", fontWeight: 700 }}>
-                  LIVE
-                </span>
-              )}
-            </div>
-          )}
           <div className="testimonial-wrapper">
             <button className="testimonial-btn prev-btn" onClick={handlePrevTestimonial}>&#10094;</button>
 
