@@ -53,10 +53,72 @@
 .chat-header {
     background: linear-gradient(135deg, var(--crimson), var(--crimson-dark));
     color: white;
-    padding: 14px 18px;
+    padding: 12px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
+}
+
+.chat-header-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.chat-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28);
+    flex-shrink: 0;
+}
+
+.chat-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.chat-quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.chat-quick-chip {
+    background: white;
+    color: var(--crimson);
+    border: 1px solid var(--gold, #caa035);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, transform 0.15s;
+}
+
+.chat-quick-chip:hover {
+    background: var(--crimson);
+    color: white;
+    transform: translateY(-1px);
+}
+
+.chat-input button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.chat-input input:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
 }
 
 .contact-icons {
