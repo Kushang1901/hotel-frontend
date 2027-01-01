@@ -78,7 +78,7 @@ export default function Footer() {
             A Home of Comfort &amp; Devotion
           </p>
           <p className="footer-text">
-            © 2026 <span>Hotel Devang</span> • All Rights Reserved <br />
+            © 2027 <span>Hotel Devang</span> • All Rights Reserved <br />
             Crafted with <i className="fa-solid fa-heart" style={{ color: '#e84393' }}></i> by{" "}
             <a href="https://kushangacharya.vercel.app/" target="_blank" rel="noopener noreferrer">
               Kushang Acharya
